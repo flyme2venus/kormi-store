@@ -1,0 +1,88 @@
+# cargo-packager configuration for komi-win (product name "Komi Store").
+#
+# Schema: cargo-packager 0.11.x (verified against cargo-packager 0.11.8, the current crates.io
+# release at the time of writing). Keys use the kebab-case aliases accepted by cargo-packager;
+# see packaging/README.md for details and the Windows build/signing workflow.
+#
+# Run from the komi-win workspace root:
+#   cargo packager --release -p komi-app                 # builds both formats listed below
+#   cargo packager --release -p komi-app --formats nsis  # NSIS setup .exe
+#   cargo packager --release -p komi-app --formats wix   # WiX .msi (the format is named "wix")
+#
+# Notes:
+# - `name` must match the Cargo package name so `-p komi-app` selects this standalone config
+#   (the workspace-root Cargo.toml is virtual and has no [package] name to derive it from).
+# - `version`, `binaries`, `out-dir` and `binaries-dir` are not inherited from Cargo.toml for a
+#   standalone Packager.toml, so they are spelled out here. Keep `version` in sync with
+#   [workspace.package].version in Cargo.toml.
+# - Windows 10 (64-bit) or later is the minimum OS (CPUI's minimum supported Windows version).
+#   cargo-packager 0.11.x has no Windows minimum-OS field for NSIS or WiX; the requirement is
+#   documented in packaging/README.md instead.
+# - File associations are intentionally omitted: the app does not open file types. The
+#   `githubstore` URL protocol is declared below.
+
+name = "komi-app"
+product-name = "Komi Store"
+version = "0.1.0"
+identifier = "app.komistore.desktop"
+publisher = "komi-win contributors"
+description = "Open-source app store for apps released on GitHub, Codeberg and other Forgejo forges."
+long-description = """
+Komi Store for Windows: discover, browse and install open-source desktop apps published as
+releases on GitHub, Codeberg and Forgejo forges. Explore curated feeds and charts, search
+across projects, read rendered READMEs, pick a release and Windows installer asset, and track
+what you installed in your Library. Native Rust UI rendered by CPUI; no JVM or GPU required.
+"""
+homepage = "https://komistore.app"
+authors = ["komi-win contributors"]
+license-file = "LICENSE"
+copyright = "Copyright 2026 komi-win contributors"
+category = "Utility"
+
+before-packaging-command = "cargo build --release -p komi-app"
+out-dir = "target/release"
+binaries-dir = "target/release"
+binaries = [
+    { path = "komi-win", main = true },
+]
+
+# NSIS (setup .exe, per-user) and WiX (.msi, per-machine). `--formats nsis` / `--formats wix`
+# on the command line override this list.
+formats = ["nsis", "wix"]
+
+icons = [
+    "packaging/icons/icon.ico",
+    "packaging/icons/512x512.png",
+    "packaging/icons/256x256.png",
+    "packaging/icons/128x128.png",
+    "packaging/icons/48x48.png",
+    "packaging/icons/32x32.png",
+    "packaging/icons/16x16.png",
+]
+
+# Registers the `githubstore://` URL protocol with the installer. The app also carries runtime
+# HKCU registration helpers in `komi-core::windows`. NSIS (currentUser) writes the handler under
+# HKCU and removes it on uninstall when it still points at this install; WiX writes it under
+# HKLM (per-machine MSI).
+[[deep-link-protocols]]
+schemes = ["githubstore"]
+
+[windows]
+# Code signing is opt-in. Leave these commented for unsigned local builds, or uncomment and
+# fill in one option before a signed release (see packaging/README.md, "Code signing"):
+# certificate-thumbprint = "A1B2C3D4E5F6..."          # SHA-1 thumbprint from the certificate store
+# digest-algorithm = "sha256"
+# timestamp-url = "http://timestamp.digicert.com"
+# sign-command = "provider-sign-tool sign --file %1"  # alternative to certificate-thumbprint
+
+[nsis]
+# Per-user install, no administrator prompt (default in cargo-packager; set explicitly).
+installer-mode = "currentUser"
+installer-icon = "packaging/icons/icon.ico"
+# The uninstaller offers to delete the app's local data folder (settings, cache, downloads).
+appdata-paths = ["$LOCALAPPDATA/Komi-Store-Rust"]
+
+[wix]
+# Installer UI language. The app itself ships English and Simplified Chinese; add "zh-CN" here
+# to produce a second localized .msi.
+languages = ["en-US"]

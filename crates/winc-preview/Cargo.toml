@@ -1,0 +1,27 @@
+# Vendored from Winc (https://github.com/DEEIX-AI/Winc), GPL-3.0-or-later.
+# Pruned to Markdown parsing, bitmap decoding and SVG rendering (no docx/epub/pdf/table/synctex/zip/latex converters).
+[package]
+name = "winc-preview"
+description = "预览的解析和光栅化：图片解码（PNG、JPEG、GIF、WebP、BMP、ICO）、SVG、Markdown。不依赖编辑器和 GUI。"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license = "GPL-3.0-or-later"
+
+[dependencies]
+# Versions pinned to winc/Cargo.lock.
+memchr = "=2.8.3"
+png = "=0.18.1"
+zune-jpeg = { version = "=0.5.15", default-features = false, features = ["std"] }
+gif = { version = "=0.14.2", default-features = false, features = ["std"] }
+image-webp = "=0.2.4"
+roxmltree = "=0.20.0"
+miniz_oxide = { version = "=0.8.9", default-features = false, features = ["with-alloc"] }
+pulldown-cmark = { version = "=0.13.5", default-features = false }
+zeno = "=0.3.3"
+winc-core = { path = "../winc-core" }
+winc-i18n = { path = "../winc-i18n" }
+
+[lints]
+workspace = true

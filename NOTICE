@@ -1,0 +1,144 @@
+komi-win
+Copyright 2026 komi-win contributors
+
+komi-win is a Windows desktop client for Komi Store, rewritten in Rust on top
+of CPUI. It is licensed under the GNU General Public License, version 3 or (at
+your option) any later version (GPL-3.0-or-later). See LICENSE.
+
+Third-party notices:
+
+- Winc (https://github.com/DEEIX-AI/Winc), Copyright 2026 Chenyme and DEEIX AI,
+  licensed under GPL-3.0-or-later. The vendored crates under crates/
+  (winc-preview, winc-typeset, winc-syntax, winc-emoji, winc-i18n, winc-core)
+  are derived from Winc and modified (pruned to what komi-win needs). The full
+  upstream Winc NOTICE is reproduced below.
+
+- Komi Store (https://github.com/komi-store/komi-store), licensed under the
+  Apache License, Version 2.0. Design tokens, UI strings and API contracts are
+  ported from it.
+
+- CPUI (https://github.com/DEEIX-AI/cpui), Copyright 2026 Chenyme and DEEIX AI,
+  licensed under the Apache License, Version 2.0 (notices included in the
+  upstream Winc NOTICE below).
+
+==============================================================================
+Upstream Winc NOTICE (reproduced verbatim)
+==============================================================================
+winc
+Copyright 2026 Chenyme and DEEIX AI
+
+This product is licensed under the GNU General Public License, version 3 or (at
+your option) any later version. See the LICENSE file for the full license text.
+Versions before 0.2.0 were released under the Apache License, Version 2.0.
+
+Website: https://winc.si
+Source: https://github.com/DEEIX-AI/Winc
+
+CPUI
+
+Winc is built with CPUI (https://github.com/DEEIX-AI/cpui), used through the
+cpui-render and cpui-icons crates. CPUI is licensed under the Apache License,
+Version 2.0, and carries the following notice:
+
+    CPUI
+    Copyright 2026 Chenyme (https://github.com/chenyme) and DEEIX AI (https://deeix.com)
+
+    This product is licensed under the Apache License, Version 2.0.
+    See the LICENSE file for the full license text.
+
+    The rendering layer (crates/cpui-render) is derived from
+    Winc (https://github.com/DEEIX-AI/Winc), Copyright 2026 Chenyme and DEEIX AI,
+    licensed under the Apache License, Version 2.0.
+
+    The license does not grant permission to use the CPUI name or logo; see
+    https://github.com/DEEIX-AI/cpui/blob/main/TRADEMARKS.md.
+
+Third-party components
+
+Windows builds include conpty.dll and OpenConsole.exe from Windows Terminal
+(https://github.com/microsoft/terminal), used under the MIT License:
+
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED *AS IS*, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The Markdown preview includes the emoji shortcode names of gemoji
+(https://github.com/github/gemoji), used under the MIT License:
+
+Copyright (c) 2019 GitHub, Inc.
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+limn-hl 0.7.0
+
+MIT License
+
+Copyright (c) 2026 Ray <https://github.com/so1ve>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+Notes on the vendored subset in komi-win
+==============================================================================
+
+- Winc's Windows console components (conpty.dll, OpenConsole.exe from Windows
+  Terminal) are not included in komi-win.
+- The vendored winc-preview Markdown parser includes emoji shortcode names
+  from gemoji (MIT, see notice above) and the vendored winc-syntax crate uses
+  limn-hl (MIT, see notice above).
+- winc-typeset, winc-syntax, winc-emoji and winc-core are derived from Winc
+  under GPL-3.0-or-later; winc-i18n was pruned to the strings used by the
+  Markdown typesetter.

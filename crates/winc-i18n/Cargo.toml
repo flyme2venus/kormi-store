@@ -1,0 +1,18 @@
+# Vendored from Winc (https://github.com/DEEIX-AI/Winc), GPL-3.0-or-later.
+# Pruned locale catalog: only the strings used by the vendored markdown preview/typeset code.
+[package]
+name = "winc-i18n"
+description = "界面文案的多语言：Fluent 格式的语言包、界面语言的选择、消息的查找和格式化。"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license = "GPL-3.0-or-later"
+
+[dependencies]
+fluent-bundle = "=0.16.0"
+unic-langid = "=0.9.6"
+sys-locale = "=0.3.2"
+
+[lints]
+workspace = true

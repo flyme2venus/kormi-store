@@ -1,0 +1,22 @@
+# Vendored from Winc (https://github.com/DEEIX-AI/Winc), GPL-3.0-or-later.
+# Standalone copy; source unchanged.
+[package]
+name = "winc-typeset"
+description = "Markdown 预览的排版：把解析后的块排成带位置的文字、图形和图片。"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license = "GPL-3.0-or-later"
+
+[dependencies]
+winc-emoji = { path = "../winc-emoji" }
+winc-preview = { path = "../winc-preview" }
+cpui-render = "=0.4.0"
+winc-syntax = { path = "../winc-syntax" }
+winc-core = { path = "../winc-core" }
+icu_segmenter = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+winc-i18n = { path = "../winc-i18n" }
+
+[lints]
+workspace = true

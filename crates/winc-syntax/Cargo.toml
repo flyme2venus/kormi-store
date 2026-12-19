@@ -1,0 +1,21 @@
+# Vendored from Winc (https://github.com/DEEIX-AI/Winc), GPL-3.0-or-later.
+# Standalone copy; source unchanged.
+[package]
+name = "winc-syntax"
+description = "语法高亮：使用 limn 分析文档。"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license = "GPL-3.0-or-later"
+
+[dependencies]
+# 词法分析。精确锁定版本：升级会改变各语言的着色和续扫状态，需要对照新旧结果后再升级。
+limn-hl = { version = "=0.9.0", default-features = false, features = ["lang-app", "lang-data", "lang-docs", "lang-functional", "lang-js", "lang-scripting", "lang-shell", "lang-systems", "lang-web"] }
+winc-core = { path = "../winc-core" }
+ropey = { version = "=1.6.1", default-features = false, features = ["simd", "cr_lines"] }
+memchr = "=2.8.3"
+regex-automata = { version = "=0.4.18", default-features = false, features = ["std", "hybrid", "syntax"] }
+
+[lints]
+workspace = true

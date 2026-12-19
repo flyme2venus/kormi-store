@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "data": [
+    {
+      "id": 42,
+      "name": "forgejo",
+      "full_name": "forgejo/forgejo",
+      "owner": {
+        "id": 1,
+        "login": "forgejo",
+        "login_name": "forgejo",
+        "full_name": "Forgejo",
+        "avatar_url": "https://codeberg.org/avatars/forgejo.png",
+        "html_url": "https://codeberg.org/forgejo",
+        "username": "forgejo"
+      },
+      "description": "Forgejo is a self-hosted lightweight software forge.",
+      "empty": false,
+      "private": false,
+      "fork": false,
+      "template": false,
+      "mirror": false,
+      "size": 123456,
+      "language": "Go",
+      "html_url": "https://codeberg.org/forgejo/forgejo",
+      "website": "https://forgejo.org",
+      "stars_count": 5000,
+      "forks_count": 300,
+      "watchers_count": 120,
+      "open_issues_count": 42,
+      "default_branch": "forgejo",
+      "archived": false,
+      "created_at": "2022-01-01T00:00:00Z",
+      "updated_at": "2026-12-18T03:30:13Z"
+    }
+  ]
+}

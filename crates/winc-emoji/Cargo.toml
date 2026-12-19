@@ -1,0 +1,13 @@
+# Vendored from Winc (https://github.com/DEEIX-AI/Winc), GPL-3.0-or-later.
+# Standalone copy; kept unchanged.
+[package]
+name = "winc-emoji"
+description = "emoji 序列的规则：哪些字符合成一个图形、默认按 emoji 显示的字符。无依赖。"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license = "GPL-3.0-or-later"
+
+[lints]
+workspace = true

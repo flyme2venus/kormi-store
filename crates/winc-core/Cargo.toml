@@ -1,0 +1,19 @@
+# Vendored from Winc (https://github.com/DEEIX-AI/Winc), GPL-3.0-or-later.
+# Pruned to the text modules used by the vendored markdown preview/typeset crates.
+[package]
+name = "winc-core"
+description = "Pruned Winc text kernel: lines/columns, fence info strings, shaping checks, selection."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license = "GPL-3.0-or-later"
+
+[dependencies]
+winc-emoji = { path = "../winc-emoji" }
+# Versions pinned to winc/Cargo.lock.
+ropey = { version = "=1.6.1", default-features = false, features = ["simd", "cr_lines"] }
+unicode-width = "=0.2.2"
+
+[lints]
+workspace = true
