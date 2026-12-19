@@ -1315,4 +1315,4 @@ pub fn size_label(bytes: u64) -> String {
     format!("{size:.1} {}", UNITS[unit])
 }
 
-// (upstream image tests omitted in komi-win's pruned copy)
+// (upstream image tests omitted in kormi-store's pruned copy)

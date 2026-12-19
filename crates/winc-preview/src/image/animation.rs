@@ -20,7 +20,7 @@ pub(super) fn animated(bytes: &[u8]) -> bool {
 
 type Frames = <gif::Decoder<Box<dyn io::BufRead + Send>> as IntoIterator>::IntoIter;
 
-/// 本地文件流式读取（仅占 8 KiB 缓冲）。komi-win 只读取本机文件（不读取 Winc 的远端虚拟路径）。
+/// 本地文件流式读取（仅占 8 KiB 缓冲）。kormi-store 只读取本机文件（不读取 Winc 的远端虚拟路径）。
 fn open_stream(path: &Path) -> Option<Box<dyn io::BufRead + Send>> {
     let meta = std::fs::metadata(path).ok()?;
     if !meta.is_file() || meta.len() > FILE_MAX {

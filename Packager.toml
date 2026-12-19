@@ -1,16 +1,16 @@
-# cargo-packager configuration for komi-win (product name "Komi Store").
+# cargo-packager configuration for kormi-store (product name "Kormi Store").
 #
 # Schema: cargo-packager 0.11.x (verified against cargo-packager 0.11.8, the current crates.io
 # release at the time of writing). Keys use the kebab-case aliases accepted by cargo-packager;
 # see packaging/README.md for details and the Windows build/signing workflow.
 #
-# Run from the komi-win workspace root:
-#   cargo packager --release -p komi-app                 # builds both formats listed below
-#   cargo packager --release -p komi-app --formats nsis  # NSIS setup .exe
-#   cargo packager --release -p komi-app --formats wix   # WiX .msi (the format is named "wix")
+# Run from the kormi-store workspace root:
+#   cargo packager --release -p kormi-store                 # builds both formats listed below
+#   cargo packager --release -p kormi-store --formats nsis  # NSIS setup .exe
+#   cargo packager --release -p kormi-store --formats wix   # WiX .msi (the format is named "wix")
 #
 # Notes:
-# - `name` must match the Cargo package name so `-p komi-app` selects this standalone config
+# - `name` must match the Cargo package name so `-p kormi-store` selects this standalone config
 #   (the workspace-root Cargo.toml is virtual and has no [package] name to derive it from).
 # - `version`, `binaries`, `out-dir` and `binaries-dir` are not inherited from Cargo.toml for a
 #   standalone Packager.toml, so they are spelled out here. Keep `version` in sync with
@@ -21,29 +21,29 @@
 # - File associations are intentionally omitted: the app does not open file types. The
 #   `githubstore` URL protocol is declared below.
 
-name = "komi-app"
-product-name = "Komi Store"
-version = "0.1.0"
-identifier = "app.komistore.desktop"
-publisher = "komi-win contributors"
-description = "Open-source app store for apps released on GitHub, Codeberg and other Forgejo forges."
+name = "kormi-store"
+product-name = "Kormi Store"
+version = "0.1.1"
+identifier = "app.kormistore.desktop"
+publisher = "kormi-store contributors"
+description = "Kormi Store: open-source app store for apps released on GitHub, Codeberg and other Forgejo forges."
 long-description = """
-Komi Store for Windows: discover, browse and install open-source desktop apps published as
+Kormi Store for Windows: discover, browse and install open-source desktop apps published as
 releases on GitHub, Codeberg and Forgejo forges. Explore curated feeds and charts, search
 across projects, read rendered READMEs, pick a release and Windows installer asset, and track
 what you installed in your Library. Native Rust UI rendered by CPUI; no JVM or GPU required.
 """
-homepage = "https://komistore.app"
-authors = ["komi-win contributors"]
+homepage = "https://github.com/flyme2venus/kormi-store"
+authors = ["kormi-store contributors"]
 license-file = "LICENSE"
-copyright = "Copyright 2026 komi-win contributors"
+copyright = "Copyright 2026 kormi-store contributors"
 category = "Utility"
 
-before-packaging-command = "cargo build --release -p komi-app"
+before-packaging-command = "cargo build --release -p kormi-store"
 out-dir = "target/release"
 binaries-dir = "target/release"
 binaries = [
-    { path = "komi-win", main = true },
+    { path = "kormi-store", main = true },
 ]
 
 # NSIS (setup .exe, per-user) and WiX (.msi, per-machine). `--formats nsis` / `--formats wix`
@@ -61,7 +61,7 @@ icons = [
 ]
 
 # Registers the `githubstore://` URL protocol with the installer. The app also carries runtime
-# HKCU registration helpers in `komi-core::windows`. NSIS (currentUser) writes the handler under
+# HKCU registration helpers in `kormi-core::windows`. NSIS (currentUser) writes the handler under
 # HKCU and removes it on uninstall when it still points at this install; WiX writes it under
 # HKLM (per-machine MSI).
 [[deep-link-protocols]]
@@ -80,7 +80,7 @@ schemes = ["githubstore"]
 installer-mode = "currentUser"
 installer-icon = "packaging/icons/icon.ico"
 # The uninstaller offers to delete the app's local data folder (settings, cache, downloads).
-appdata-paths = ["$LOCALAPPDATA/Komi-Store-Rust"]
+appdata-paths = ["$LOCALAPPDATA/Kormi-Store-Rust"]
 
 [wix]
 # Installer UI language. The app itself ships English and Simplified Chinese; add "zh-CN" here

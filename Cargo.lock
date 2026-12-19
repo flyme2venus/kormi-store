@@ -1405,28 +1405,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "komi-app"
-version = "0.1.0"
-dependencies = [
- "cpui",
- "cpui-desktop",
- "cpui-notify",
- "cpui-render",
- "komi-core",
- "serde",
- "serde_json",
- "ureq",
- "winc-i18n",
- "winc-preview",
- "winc-syntax",
- "winc-typeset",
- "windows-sys 0.59.0",
- "winresource",
-]
-
-[[package]]
-name = "komi-core"
-version = "0.1.0"
+name = "kormi-core"
+version = "0.1.1"
 dependencies = [
  "base64",
  "getrandom 0.2.17",
@@ -1437,6 +1417,26 @@ dependencies = [
  "ureq",
  "windows-sys 0.59.0",
  "winreg",
+]
+
+[[package]]
+name = "kormi-store"
+version = "0.1.1"
+dependencies = [
+ "cpui",
+ "cpui-desktop",
+ "cpui-notify",
+ "cpui-render",
+ "kormi-core",
+ "serde",
+ "serde_json",
+ "ureq",
+ "winc-i18n",
+ "winc-preview",
+ "winc-syntax",
+ "winc-typeset",
+ "windows-sys 0.59.0",
+ "winresource",
 ]
 
 [[package]]

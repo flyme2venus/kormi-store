@@ -1,8 +1,8 @@
-komi-win
-Copyright 2026 komi-win contributors
+kormi-store
+Copyright 2026 kormi-store contributors
 
-komi-win is a Windows desktop client for Komi Store, rewritten in Rust on top
-of CPUI. It is licensed under the GNU General Public License, version 3 or (at
+Kormi Store (kormi-store) is a Windows desktop client and Rust rewrite of Komi Store,
+built on top of CPUI. It is licensed under the GNU General Public License, version 3 or (at
 your option) any later version (GPL-3.0-or-later). See LICENSE.
 
 Third-party notices:
@@ -10,7 +10,7 @@ Third-party notices:
 - Winc (https://github.com/DEEIX-AI/Winc), Copyright 2026 Chenyme and DEEIX AI,
   licensed under GPL-3.0-or-later. The vendored crates under crates/
   (winc-preview, winc-typeset, winc-syntax, winc-emoji, winc-i18n, winc-core)
-  are derived from Winc and modified (pruned to what komi-win needs). The full
+  are derived from Winc and modified (pruned to what kormi-store needs). The full
   upstream Winc NOTICE is reproduced below.
 
 - Komi Store (https://github.com/komi-store/komi-store), licensed under the
@@ -131,11 +131,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-Notes on the vendored subset in komi-win
+Notes on the vendored subset in kormi-store
 ==============================================================================
 
 - Winc's Windows console components (conpty.dll, OpenConsole.exe from Windows
-  Terminal) are not included in komi-win.
+  Terminal) are not included in kormi-store.
 - The vendored winc-preview Markdown parser includes emoji shortcode names
   from gemoji (MIT, see notice above) and the vendored winc-syntax crate uses
   limn-hl (MIT, see notice above).

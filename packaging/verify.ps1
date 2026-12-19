@@ -1,11 +1,11 @@
 #requires -Version 5.1
 <#
-Read-only check of the komi-win release artifacts and packaging assets.
+Read-only check of the kormi-store release artifacts and packaging assets.
 Never writes, moves or deletes files.
 
-Usage (from komi-win\):
+Usage (from kormi-store\):
     powershell -ExecutionPolicy Bypass -File packaging\verify.ps1
-    powershell -ExecutionPolicy Bypass -File packaging\verify.ps1 -Root C:\path\to\komi-win
+    powershell -ExecutionPolicy Bypass -File packaging\verify.ps1 -Root C:\path\to\kormi-store
 #>
 [CmdletBinding()]
 param(
@@ -13,7 +13,7 @@ param(
 )
 
 # $PSScriptRoot is not populated inside param() defaults on Windows PowerShell 5.1, so the
-# default (komi-win\, the parent of this script's folder) is resolved here instead. It must be
+# default (kormi-store\, the parent of this script's folder) is resolved here instead. It must be
 # resolved to an absolute path because the script may be invoked with a relative -File path.
 if (-not $Root) {
     $scriptDir = $PSScriptRoot
@@ -23,6 +23,11 @@ if (-not $Root) {
 
 $ErrorActionPreference = 'Stop'
 $script:Failures = 0
+$ExpectedVersion = '0.1.1'
+$ExpectedInstallers = @(
+    "kormi-store_${ExpectedVersion}_x64-setup.exe",
+    "kormi-store_${ExpectedVersion}_x64_en-US.msi"
+)
 
 function Write-Ok([string]$Message)   { Write-Host "[ok]   $Message" }
 function Write-Info([string]$Message) { Write-Host "[info] $Message" }
@@ -50,7 +55,7 @@ if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
     exit 2
 }
 $Root = (Resolve-Path -LiteralPath $Root).Path
-Write-Host "komi-win packaging check"
+Write-Host "kormi-store packaging check"
 Write-Host "root: $Root"
 Write-Host ""
 
@@ -148,13 +153,13 @@ Write-Host ""
 
 # ---------------------------------------------------------------- release exe
 Write-Host "Release executable"
-$exe = Join-Path $Root 'target\release\komi-win.exe'
+$exe = Join-Path $Root 'target\release\kormi-store.exe'
 if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-    Write-Fail "target\release\komi-win.exe not found (run: cargo build --release -p komi-app)"
+    Write-Fail "target\release\kormi-store.exe not found (run: cargo build --release -p kormi-store)"
 } else {
     $item = Get-Item -LiteralPath $exe
     $sha = Get-Sha256 $exe
-    Write-Ok ("komi-win.exe: {0:N0} bytes ({1:N2} MiB)" -f $item.Length, ($item.Length / 1MB))
+    Write-Ok ("kormi-store.exe: {0:N0} bytes ({1:N2} MiB)" -f $item.Length, ($item.Length / 1MB))
     Write-Info ("SHA-256: {0}" -f $sha)
     Write-Info ("modified: {0}" -f $item.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'))
 
@@ -163,6 +168,16 @@ if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
     $productName = if ($vi.ProductName) { $vi.ProductName } else { '(none)' }
     $fileDesc = if ($vi.FileDescription) { $vi.FileDescription } else { '(none)' }
     Write-Info ("version resource: FileVersion={0}; ProductName={1}; FileDescription={2}" -f $fileVersion, $productName, $fileDesc)
+    if ($productName -eq 'Kormi Store' -and $fileDesc -eq 'Kormi Store') {
+        Write-Ok "ProductName / FileDescription: Kormi Store"
+    } else {
+        Write-Fail "version resource names are '$productName' / '$fileDesc' (expected 'Kormi Store')"
+    }
+    if ($fileVersion -eq $ExpectedVersion) {
+        Write-Ok "FileVersion: $ExpectedVersion"
+    } else {
+        Write-Fail "version resource FileVersion is '$fileVersion' (expected '$ExpectedVersion')"
+    }
 
     # PE subsystem: 2 = Windows GUI, 3 = Windows console.
     $head = [System.IO.File]::ReadAllBytes($exe)
@@ -176,7 +191,7 @@ if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
                 if ($subsystem -eq 2) {
                     Write-Ok "PE subsystem: Windows GUI (2)"
                 } elseif ($subsystem -eq 3) {
-                    Write-Warn "PE subsystem: Windows console (3) - release builds should set #![cfg_attr(not(debug_assertions), windows_subsystem = `"windows`")] in crates\komi-app\src\main.rs"
+                    Write-Warn "PE subsystem: Windows console (3) - release builds should set #![cfg_attr(not(debug_assertions), windows_subsystem = `"windows`")] in crates\kormi-store\src\main.rs"
                 } else {
                     Write-Warn "PE subsystem: $subsystem (expected 2 = Windows GUI)"
                 }
@@ -190,16 +205,24 @@ Write-Host ""
 Write-Host "Built installers (target\release)"
 $releaseDir = Join-Path $Root 'target\release'
 if (Test-Path -LiteralPath $releaseDir -PathType Container) {
-    $installers = @(Get-ChildItem -LiteralPath $releaseDir -File | Where-Object { $_.Name -like 'komi-win_*-setup.exe' -or $_.Extension -eq '.msi' } | Sort-Object Name)
-    if ($installers.Count -eq 0) {
-        Write-Info "none yet (run: cargo packager --release -p komi-app --formats nsis / wix)"
-    } else {
-        foreach ($inst in $installers) {
+    foreach ($name in $ExpectedInstallers) {
+        $path = Join-Path $releaseDir $name
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            Write-Fail "expected installer not found: $name (run: cargo packager --release -p kormi-store --formats nsis / wix)"
+        } else {
+            $inst = Get-Item -LiteralPath $path
             Write-Ok ("{0}: {1:N0} bytes ({2:N2} MiB), SHA-256 {3}" -f $inst.Name, $inst.Length, ($inst.Length / 1MB), (Get-Sha256 $inst.FullName))
         }
     }
+    # Installers from other versions left in target\release are stale (warn only).
+    $stale = @(Get-ChildItem -LiteralPath $releaseDir -File | Where-Object {
+        ($_.Name -like 'kormi-store_*-setup.exe' -or $_.Name -like 'kormi-store_*.msi') -and ($ExpectedInstallers -notcontains $_.Name)
+    } | Sort-Object Name)
+    foreach ($inst in $stale) {
+        Write-Warn ("stale installer from another version: {0}" -f $inst.Name)
+    }
 } else {
-    Write-Info "target\release does not exist yet"
+    Write-Fail "target\release does not exist (run: cargo build --release -p kormi-store and build both installers)"
 }
 Write-Host ""
 

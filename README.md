@@ -1,16 +1,20 @@
-# komi-win — Komi Store for Windows
+# Kormi Store — kormi-store for Windows
 
-A native Windows desktop client for [Komi Store](https://komistore.app): discover, browse,
-install and review open-source desktop apps published as releases on GitHub, Codeberg and Forgejo
-forges.
+[![GitHub](https://img.shields.io/badge/GitHub-flyme2venus%2Fkormi--store-181717?logo=github)](https://github.com/flyme2venus/kormi-store)
 
-`komi-win` is a Rust rewrite of the Komi Store desktop UI on top of
+**Kormi Store** (`kormi-store`) is a native Windows desktop client and Rust rewrite of
+[Komi Store](https://github.com/komi-store/komi-store): discover, browse, install and review
+open-source desktop apps published as releases on GitHub, Codeberg and Forgejo forges.
+Source code, issues and releases live at <https://github.com/flyme2venus/kormi-store>.
+
+`kormi-store` is a Rust rewrite of the Komi Store desktop UI on top of
 [CPUI](https://github.com/DEEIX-AI/cpui) 0.4.0. It renders entirely on the CPU, uses system fonts
-and ships as a single executable of roughly 13 MB — no JVM, WebView or GPU required.
+and ships as a single executable of roughly 13 MB — no JVM, WebView or GPU required. Upstream
+Komi Store attribution and API contracts remain intact (see [License](#license)).
 
 ## Features
 
-The current app (`v0.1.0`) includes:
+The current app (`v0.1.1`) includes:
 
 - **Shell** — Manga-styled sidebar (expanded, or an icon rail on narrow windows) with Explore,
   Top Charts, Search, Library, Favourites, Starred, Recently viewed and Tweaks, plus an Account
@@ -68,7 +72,7 @@ The current app (`v0.1.0`) includes:
   on failure unless superseded), reconciliation with GitHub when a Details page opens, and
   "Import GitHub stars" (up to 500 entries, partial-import reporting); the Starred screen also
   supports removal and star counts.
-- **Library** — installed apps tracked by Komi Store and matched against Windows Uninstall
+- **Library** — installed apps tracked by Kormi Store and matched against Windows Uninstall
   registry entries; active downloads/installs with progress; update checks per app or for all;
   launch, uninstall, open details, remove a record; search and sort. Installed apps are scanned
   at startup, after installs/uninstalls, and when you refresh the Library.
@@ -103,7 +107,7 @@ The current app (`v0.1.0`) includes:
 - **Classic personality (preview)** — an approximate Material 3-style Classic palette (soft
   rounded corners, elevation shadows, tonal accents) alongside Manga: Light / Dark / System,
   AMOLED true black and five accent colours, persisted in settings. Manga remains the default.
-- **Local-first storage** — plain JSON under `%LOCALAPPDATA%\Komi-Store-Rust\` (tokens are
+- **Local-first storage** — plain JSON under `%LOCALAPPDATA%\Kormi-Store-Rust\` (tokens are
   DPAPI-encrypted); see [Storage](#storage).
 - **Deep links and single instance** — `githubstore://` routes (home, apps, repo, search,
   favourites, recent, tweaks/about/licenses/feedback, auth callbacks), `https://github.com/...`
@@ -126,20 +130,20 @@ The current app (`v0.1.0`) includes:
   Security advisories page, the standalone Markdown viewer, and skipped-update management are not
   wired into the UI.
 - **External import / adopt** — upstream's external import screen is Android-only; adopting
-  installs that Komi Store did not install, and WinGet / Scoop manifests, are still planned.
-- **Remaining upstream locales** — Komi Store ships 14 locales; komi-win currently ships English
+  installs that Kormi Store did not install, and WinGet / Scoop manifests, are still planned.
+- **Remaining upstream locales** — Komi Store ships 14 locales; kormi-store currently ships English
   and Simplified Chinese.
-- **Self-update** for `komi-win` itself.
+- **Self-update** for `kormi-store` itself.
 
 ## Build and run
 
 Requirements: Windows 10 or later (64-bit), Rust 1.89+ with the MSVC toolchain (Visual Studio
-Build Tools with the C++ workload). Run from the `komi-win` directory:
+Build Tools with the C++ workload). Run from the `kormi-store` directory:
 
 ```powershell
-cargo run -p komi-app                    # debug build (keeps the console and line tables)
-cargo build --release -p komi-app        # release build -> target\release\komi-win.exe
-cargo test --workspace                   # unit tests
+cargo run -p kormi-store                    # debug build (keeps the console and line tables)
+cargo build --release -p kormi-store        # release build -> target\release\kormi-store.exe
+cargo test --workspace                      # unit tests
 ```
 
 The release profile uses `opt-level = "s"`, fat LTO, one codegen unit, `strip = true` and
@@ -153,8 +157,8 @@ with [cargo-packager](https://github.com/crabnebula-dev/cargo-packager) 0.11.x:
 
 ```powershell
 cargo install cargo-packager --locked
-cargo packager --release -p komi-app --formats nsis   # target\release\komi-win_0.1.0_x64-setup.exe
-cargo packager --release -p komi-app --formats wix    # target\release\komi-win_0.1.0_x64_en-US.msi
+cargo packager --release -p kormi-store --formats nsis   # target\release\kormi-store_0.1.1_x64-setup.exe
+cargo packager --release -p kormi-store --formats wix    # target\release\kormi-store_0.1.1_x64_en-US.msi
 ```
 
 See [`packaging/README.md`](packaging/README.md) for prerequisites, the installer behaviour,
@@ -164,7 +168,7 @@ for the built exe, icons and installers.
 
 ## Storage
 
-Data lives in `%LOCALAPPDATA%\Komi-Store-Rust\` (the app falls back to `%TEMP%\Komi-Store-Rust`
+Data lives in `%LOCALAPPDATA%\Kormi-Store-Rust\` (the app falls back to `%TEMP%\Kormi-Store-Rust`
 if that folder cannot be written):
 
 | Entry | Contents |
@@ -172,14 +176,14 @@ if that folder cannot be written):
 | `settings.json` | Appearance and personality (Manga / Classic, accent, AMOLED), language, proxy, mirror, install preferences, translation provider settings, custom forge hosts, hidden/seen repositories |
 | `favourites.json`, `starred.json` | Saved repository cards (favourites and local stars / imported GitHub stars) |
 | `recently_viewed.json`, `search_history.json` | Recently viewed repositories (max 50) and search history (max 20) |
-| `installed_cache.json` | Apps installed through Komi Store and their update state |
-| `tokens.json` | GitHub session token and per-host Forgejo access tokens, encrypted with Windows DPAPI (`KOMI-DPAPI-1` envelope; a legacy plaintext file is read and re-encrypted on the next save) |
+| `installed_cache.json` | Apps installed through Kormi Store and their update state |
+| `tokens.json` | GitHub session token and per-host Forgejo access tokens, encrypted with Windows DPAPI (`KOMI-DPAPI-1` envelope kept from earlier builds; a legacy plaintext file is read and re-encrypted on the next save) |
 | `window.json` | Window size and position plus the selected search source |
 | `oauth_pending.txt` | In-flight web sign-in request (state, start time, authorize URL) so a cold-start auth callback can finish; removed on completion, cancel or expiry |
 | `cache\` | TTL-cached API responses, plus `cache\images\` for avatars and README images |
 | `downloads\` | Downloaded installers, cached until cleared |
 
-The NSIS uninstaller offers to delete `%LOCALAPPDATA%\Komi-Store-Rust`; the MSI leaves it in
+The NSIS uninstaller offers to delete `%LOCALAPPDATA%\Kormi-Store-Rust`; the MSI leaves it in
 place.
 
 ## Architecture
@@ -188,12 +192,12 @@ Workspace members live under `crates/`:
 
 | Crate | Role |
 |---|---|
-| `komi-app` | Binary `komi-win`. Immediate-mode CPUI app: `app.rs` (state, actions, background orchestration, `App` implementation and Markdown `paint`), `ui/*` screen renderers, `markdown.rs` (Markdown view, outline/anchors and links built on the vendored Winc crates), `images.rs` (async avatar / README image loading and bounded caches), `account.rs`, `reviews.rs`, `starred.rs`, `profile.rs`, `repopages.rs`, `sources.rs`, `translate.rs` (pure flows and state), `deeplink.rs` (routing + pending OAuth record), `prefs.rs` (`window.json`), `bg.rs` (worker messages), `theme.rs`, `i18n.rs`, `state.rs`, `nav.rs`. |
-| `komi-core` | UI-free foundation: blocking API client (Komi Store backend, GitHub REST fallback, Forgejo), serde models, plain-JSON `Store` with TTL cache, mirrors, Windows proxy detection, Windows integration (Uninstall registry scan, installed-app matching, installer launch, uninstall, `githubstore://` parser/protocol helpers, single-instance argument parsing), web-OAuth/PKCE/device-flow helpers, review and translation clients, token stores (plain file and DPAPI). |
+| `kormi-store` | Binary `kormi-store`. Immediate-mode CPUI app: `app.rs` (state, actions, background orchestration, `App` implementation and Markdown `paint`), `ui/*` screen renderers, `markdown.rs` (Markdown view, outline/anchors and links built on the vendored Winc crates), `images.rs` (async avatar / README image loading and bounded caches), `account.rs`, `reviews.rs`, `starred.rs`, `profile.rs`, `repopages.rs`, `sources.rs`, `translate.rs` (pure flows and state), `deeplink.rs` (routing + pending OAuth record), `prefs.rs` (`window.json`), `bg.rs` (worker messages), `theme.rs`, `i18n.rs`, `state.rs`, `nav.rs`. |
+| `kormi-core` | UI-free foundation: blocking API client (Komi Store backend, GitHub REST fallback, Forgejo), serde models, plain-JSON `Store` with TTL cache, mirrors, Windows proxy detection, Windows integration (Uninstall registry scan, installed-app matching, installer launch, uninstall, `githubstore://` parser/protocol helpers, single-instance argument parsing), web-OAuth/PKCE/device-flow helpers, review and translation clients, token stores (plain file and DPAPI). |
 | `winc-preview`, `winc-typeset`, `winc-syntax`, `winc-emoji`, `winc-i18n`, `winc-core` | Pruned, vendored subsets of Winc crates (GPL-3.0-or-later): Markdown parsing and image/SVG decoding, typesetting, syntax highlighting and text helpers. |
 | `cpui`, `cpui-render`, `cpui-desktop`, `cpui-notify` (crates.io, `=0.4.0`) | CPU-rendered UI toolkit, renderer, desktop integration (single instance, tray) and notifications. |
 
-UI code declares widgets from borrowed state and pushes `Action` values; `KomiApp` applies them
+UI code declares widgets from borrowed state and pushes `Action` values; `KormiApp` applies them
 after the UI pass. Blocking work (network, downloads, image decoding, registry scans, file I/O)
 runs on `std::thread` workers and reports back over `mpsc` channels, waking the UI through the
 CPUI waker. Local-store read-modify-write mutations (favourites, recent, history, starred,
@@ -212,19 +216,20 @@ Upstream projects (reference clones kept outside this workspace, never modified)
 
 ## License
 
-komi-win is licensed under the **GNU General Public License, version 3 or (at your option) any
-later version** (`GPL-3.0-or-later`). See [`LICENSE`](LICENSE) for the full text and
-[`NOTICE`](NOTICE) for the complete third-party attribution. In summary:
+Kormi Store (`kormi-store`) is licensed under the **GNU General Public License, version 3 or (at
+your option) any later version** (`GPL-3.0-or-later`). Kormi Store is a Windows rewrite of
+[Komi Store](https://github.com/komi-store/komi-store). See [`LICENSE`](LICENSE) for the full text
+and [`NOTICE`](NOTICE) for the complete third-party attribution. In summary:
 
-- **Winc** (<https://github.com/DEEIX-AI/Winc>), Copyright 2026 Chenyme and DEEIX AI — licensed
-  under GPL-3.0-or-later. The vendored `crates/winc-*` crates are derived from Winc and
-  modified (pruned to what komi-win needs); the GPL Markdown engine is why the combined work is
-  distributed under GPL-3.0-or-later.
-- **CPUI** (<https://github.com/DEEIX-AI/cpui>), Copyright 2026 Chenyme and DEEIX AI — licensed
-  under the Apache License, Version 2.0. Used as a dependency (`cpui` / `cpui-render` 0.4.0).
 - **Komi Store** (<https://github.com/komi-store/komi-store>) — licensed under the Apache
   License, Version 2.0. Design tokens, UI strings, API contracts and the application icon are
   ported from it; see `packaging/README.md` for icon provenance.
+- **Winc** (<https://github.com/DEEIX-AI/Winc>), Copyright 2026 Chenyme and DEEIX AI — licensed
+  under GPL-3.0-or-later. The vendored `crates/winc-*` crates are derived from Winc and
+  modified (pruned to what kormi-store needs); the GPL Markdown engine is why the combined work is
+  distributed under GPL-3.0-or-later.
+- **CPUI** (<https://github.com/DEEIX-AI/cpui>), Copyright 2026 Chenyme and DEEIX AI — licensed
+  under the Apache License, Version 2.0. Used as a dependency (`cpui` / `cpui-render` 0.4.0).
 
 The combined work is distributed under GPL-3.0-or-later. When redistributing binaries, include
 `LICENSE` and `NOTICE` and make the corresponding source available.

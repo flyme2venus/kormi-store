@@ -569,7 +569,7 @@ impl Inline {
             .runs()
             .filter_map(|(range, style)| {
                 let (from, to) = (range.start.max(start), range.end.min(end));
-                // komi-win fix: upstream used `then_some(Run { end: to - start, .. })`, which
+                // kormi-store fix: upstream used `then_some(Run { end: to - start, .. })`, which
                 // evaluates `to - start` even for trimmed runs with `to < start` and panics with
                 // subtract overflow in debug builds (wrapping silently in release).
                 if from < to {
