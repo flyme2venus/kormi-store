@@ -508,6 +508,10 @@ impl KormiApp {
     }
 
     fn spawn_delayed_scan(&self, reason: ScanReason, delay_ms: u64) {
+        if !self.system_integration {
+            // Offscreen tests reconcile updates against injected `installed` state, never the registry.
+            return;
+        }
         let (tx, waker) = self.wake_handle();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(delay_ms));
@@ -2583,7 +2587,8 @@ impl KormiApp {
     // -----------------------------------------------------------------------
 
     fn start_download(&mut self, key: RepoKey, summary: Option<RepoSummary>, tag: String, asset: ReleaseAsset) {
-        if self.tasks.contains_key(&key) {
+        if self.tasks.contains_key(&key) || !is_installer_asset(&asset) {
+            // Never download/launch non-installer assets (payload/runtime EXEs, archives, ...).
             return;
         }
         let app_name = summary
@@ -2719,36 +2724,62 @@ impl KormiApp {
                 self.toast(tf("toast_installer_failed", &[&error_brief(&e)]), ToastTone::Danger);
             }
             Ok(()) => {
-                let summary = task.repo_summary.clone().unwrap_or_else(|| RepoSummary {
-                    id: task.repo_id,
-                    name: key.name.clone(),
-                    full_name: key.slug(),
-                    owner: RepoOwner { login: key.owner.clone(), ..Default::default() },
-                    html_url: format!("https://{}/{}/{}", key.host_label().to_lowercase(), key.owner, key.name),
-                    source_host: key.source_host.clone(),
-                    ..Default::default()
-                });
-                let mut rec = InstalledAppRecord::new_for_repo(&summary, task.app_name.clone(), task.version.clone(), now_ms());
-                rec.installed_version = task.version.clone();
-                rec.registry_key = None;
-                rec.latest_version = Some(task.version.clone());
-                rec.latest_release_tag = Some(task.tag.clone());
-                rec.latest_asset_id = Some(task.asset_id);
-                rec.latest_asset_name = Some(task.asset_name.clone());
-                rec.latest_asset_url = Some(task.asset_url.clone());
-                rec.latest_asset_size = Some(task.asset_size);
-                rec.latest_asset_digest = task.asset_digest.clone();
-                rec.update_available = false;
-                rec.include_prereleases = self.settings.install.include_prereleases;
-                rec.update_check_enabled = true;
-                self.upsert_record(rec);
+                let now = now_ms();
+                if let Some(pos) = self.records.iter().position(|r| same_repo_key(r, &key)) {
+                    // Update of an already tracked app: the installer runs asynchronously (UAC,
+                    // extraction, reboot prompt), so do NOT claim the new version or clear the
+                    // update here. Keep the registry-verified installed version and pending update
+                    // state until an AfterInstall/next scan sees the new version in the registry.
+                    let mut rec = self.records[pos].clone();
+                    rec.latest_version = Some(task.version.clone());
+                    rec.latest_release_tag = Some(task.tag.clone());
+                    rec.latest_asset_id = Some(task.asset_id);
+                    rec.latest_asset_name = Some(task.asset_name.clone());
+                    rec.latest_asset_url = Some(task.asset_url.clone());
+                    rec.latest_asset_size = Some(task.asset_size);
+                    rec.latest_asset_digest = task.asset_digest.clone();
+                    let skipped = rec.skipped_release_tag.as_deref() == Some(task.tag.as_str());
+                    rec.update_available = version_is_newer(&task.tag, &rec.installed_version) && !skipped;
+                    rec.include_prereleases = self.settings.install.include_prereleases;
+                    rec.update_check_enabled = true;
+                    self.upsert_record(rec);
+                } else {
+                    // Fresh install: create the tracked record immediately (as before); the scan
+                    // fills in registry metadata once the installer finishes.
+                    let summary = task.repo_summary.clone().unwrap_or_else(|| RepoSummary {
+                        id: task.repo_id,
+                        name: key.name.clone(),
+                        full_name: key.slug(),
+                        owner: RepoOwner { login: key.owner.clone(), ..Default::default() },
+                        html_url: format!("https://{}/{}/{}", key.host_label().to_lowercase(), key.owner, key.name),
+                        source_host: key.source_host.clone(),
+                        ..Default::default()
+                    });
+                    let mut rec = InstalledAppRecord::new_for_repo(&summary, task.app_name.clone(), task.version.clone(), now);
+                    rec.installed_version = task.version.clone();
+                    rec.registry_key = None;
+                    rec.latest_version = Some(task.version.clone());
+                    rec.latest_release_tag = Some(task.tag.clone());
+                    rec.latest_asset_id = Some(task.asset_id);
+                    rec.latest_asset_name = Some(task.asset_name.clone());
+                    rec.latest_asset_url = Some(task.asset_url.clone());
+                    rec.latest_asset_size = Some(task.asset_size);
+                    rec.latest_asset_digest = task.asset_digest.clone();
+                    rec.update_available = false;
+                    rec.include_prereleases = self.settings.install.include_prereleases;
+                    rec.update_check_enabled = true;
+                    self.upsert_record(rec);
+                }
                 self.toast(tr("toast_installer_started"), ToastTone::Success);
                 let body = tf("notify_installer_body", &[&task.app_name]);
                 self.notify(&format!("installer-{}", task.id), tr("notify_installer_title"), &body);
                 if task.digest_verified {
                     self.toast(tr("toast_digest_verified"), ToastTone::Info);
                 }
+                // First check soon after launch, plus one later (installers often wait on UAC or
+                // extraction longer than a few seconds).
                 self.spawn_delayed_scan(ScanReason::AfterInstall, 6000);
+                self.spawn_delayed_scan(ScanReason::AfterInstall, 25000);
             }
         }
     }
@@ -2880,6 +2911,14 @@ impl KormiApp {
             created_at: None,
             updated_at: None,
         };
+        if !is_installer_asset(&asset) {
+            // Stale cached update target that is not an installable asset (e.g. a runtime payload):
+            // refresh the update check instead of downloading/launching it.
+            if self.system_integration {
+                self.check_updates();
+            }
+            return;
+        }
         let app_name = rec.app_name.clone();
         let mut summary = summary;
         if summary.name.trim().is_empty() {
@@ -8943,6 +8982,134 @@ mod tests {
         click_at(&mut app, &mut ctx, &mut tall, 240.0, 66.0);
         assert_eq!(*app.nav.current(), Screen::Details(key.clone()), "back returns to Details");
         assert_eq!(app.nav.sidebar_active(), crate::nav::SidebarItem::Explore);
+    }
+
+    #[test]
+    fn update_launch_waits_for_registry_scan_and_fresh_installs_keep_current_behavior() {
+        let mut app = seeded_app("update-launch-scan");
+        let repo = fake_repo(41, "acme", "orca-slicer", "Slicer", 100, 200);
+        let key = RepoKey::from_summary(&repo);
+        let reg_key = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Orca".to_string();
+        let install_loc = "C:\\Users\\me\\AppData\\Local\\Programs\\Orca".to_string();
+        let uninstall = format!("\"{install_loc}\\Uninstall Orca.exe\"");
+        let mut rec = InstalledAppRecord::new_for_repo(&repo, "Orca", "1.4.305", 1_700_000_000_000);
+        let record_id = rec.id.clone();
+        rec.registry_key = Some(reg_key.clone());
+        rec.install_location = Some(install_loc.clone());
+        rec.uninstall_string = Some(uninstall.clone());
+        rec.latest_version = Some("1.4.315".into());
+        rec.latest_release_tag = Some("v1.4.315".into());
+        rec.latest_asset_id = Some(3151);
+        rec.latest_asset_name = Some("orca-windows-setup.exe".into());
+        rec.latest_asset_url = Some("https://example.test/orca-windows-setup.exe".into());
+        rec.latest_asset_size = Some(223_363_328);
+        rec.update_available = true;
+        app.records = vec![rec];
+        let old_registry = || InstalledApp {
+            name: "Orca".into(),
+            version: Some("1.4.305".into()),
+            registry_key: reg_key.clone(),
+            install_location: Some(install_loc.clone()),
+            uninstall_string: Some(uninstall.clone()),
+            ..Default::default()
+        };
+        app.installed = vec![old_registry()];
+
+        let task_id = 501;
+        app.tasks.insert(
+            key.clone(),
+            DownloadTask {
+                id: task_id,
+                repo_id: repo.id,
+                repo_summary: Some(repo.clone()),
+                app_name: "Orca".into(),
+                tag: "v1.4.315".into(),
+                version: "1.4.315".into(),
+                asset_id: 3151,
+                asset_name: "orca-windows-setup.exe".into(),
+                asset_url: "https://example.test/orca-windows-setup.exe".into(),
+                asset_digest: None,
+                asset_size: 223_363_328,
+                dest: PathBuf::from("orca-windows-setup.exe"),
+                stage: TaskStage::Installing,
+                downloaded: 223_363_328,
+                total: Some(223_363_328),
+                digest_verified: false,
+                cancel: Arc::new(AtomicBool::new(false)),
+            },
+        );
+        app.on_install_launched(task_id, Ok(()));
+        let updated = app.record_by_id(&record_id).expect("existing record retained");
+        assert_eq!(app.records.len(), 1, "update must not create a duplicate record");
+        assert_eq!(updated.installed_version, "1.4.305", "new version must not be claimed before registry confirms it");
+        assert!(updated.update_available, "pending update stays visible until the scan sees the new version");
+        assert_eq!(updated.registry_key.as_deref(), Some(reg_key.as_str()));
+        assert_eq!(updated.install_location.as_deref(), Some(install_loc.as_str()));
+        assert_eq!(updated.latest_asset_name.as_deref(), Some("orca-windows-setup.exe"));
+        assert!(app.tasks.is_empty());
+
+        // Installer cancelled / still running: the AfterInstall scan still reports the old
+        // registry version, so installed_version stays and the update remains available.
+        app.on_installed(ScanReason::AfterInstall, Ok(vec![old_registry()]));
+        let updated = app.record_by_id(&record_id).expect("record kept");
+        assert_eq!(updated.installed_version, "1.4.305");
+        assert!(updated.update_available, "cancelled update keeps update_available");
+
+        // Later scan sees the new version: installed_version advances and update_available clears.
+        app.on_installed(
+            ScanReason::AfterInstall,
+            Ok(vec![InstalledApp {
+                version: Some("1.4.315".into()),
+                ..old_registry()
+            }]),
+        );
+        let updated = app.record_by_id(&record_id).expect("record kept");
+        assert_eq!(updated.installed_version, "1.4.315");
+        assert!(!updated.update_available, "scan clears the update once the new version is installed");
+
+        // Fresh install (no existing record) keeps creating the tracked record immediately.
+        let fresh_repo = fake_repo(42, "acme", "new-app", "New app", 10, 20);
+        let fresh_key = RepoKey::from_summary(&fresh_repo);
+        let fresh_task_id = 502;
+        app.tasks.insert(
+            fresh_key,
+            DownloadTask {
+                id: fresh_task_id,
+                repo_id: fresh_repo.id,
+                repo_summary: Some(fresh_repo.clone()),
+                app_name: "New App".into(),
+                tag: "v2.0.0".into(),
+                version: "2.0.0".into(),
+                asset_id: 4201,
+                asset_name: "new-app-setup.exe".into(),
+                asset_url: "https://example.test/new-app-setup.exe".into(),
+                asset_digest: None,
+                asset_size: 10_000,
+                dest: PathBuf::from("new-app-setup.exe"),
+                stage: TaskStage::Installing,
+                downloaded: 10_000,
+                total: Some(10_000),
+                digest_verified: false,
+                cancel: Arc::new(AtomicBool::new(false)),
+            },
+        );
+        app.on_install_launched(fresh_task_id, Ok(()));
+        let fresh = app.record_by_id("acme/new-app").expect("fresh record created on launch");
+        assert_eq!(fresh.installed_version, "2.0.0");
+        assert!(!fresh.update_available);
+        assert!(fresh.registry_key.is_none());
+        assert_eq!(fresh.latest_release_tag.as_deref(), Some("v2.0.0"));
+
+        // Stale cached update target that is a runtime payload: never starts a download task.
+        let mut stale = InstalledAppRecord::new_for_repo(&repo, "Orca", "1.4.305", 1_700_000_000_000);
+        stale.latest_release_tag = Some("v1.4.315".into());
+        stale.latest_asset_name = Some("orca-runtime-win32-x64.exe".into());
+        stale.latest_asset_url = Some("https://example.test/orca-runtime-win32-x64.exe".into());
+        stale.update_available = true;
+        app.records = vec![stale.clone()];
+        app.tasks.clear();
+        app.start_record_update(&stale.id);
+        assert!(app.tasks.is_empty(), "payload update target must not start a download");
     }
 
     #[test]

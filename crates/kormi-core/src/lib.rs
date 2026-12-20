@@ -82,6 +82,7 @@ pub use windows::{
     choose_windows_asset_with_priority, classify_windows_asset, current_launch_deep_link,
     deep_link_from_args, deep_link_icon_value, deep_link_open_command, deep_link_protocol_command,
     ensure_deep_link_protocol_registered, ensure_deep_link_protocol_registered_for,
+    has_installer_name_token, is_installable_windows_asset, is_payload_windows_exe,
     find_deep_link_arg, install_asset, install_asset_silent, install_asset_with,
     installed_match_score, is_deep_link_protocol_registered_for, launch_app, match_installed,
     open_path_in_explorer, open_url, protocol_command_matches, register_deep_link_protocol,

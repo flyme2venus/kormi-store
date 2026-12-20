@@ -24,7 +24,7 @@ JVM, WebView or additional runtime file to ship.
     Studio 2022 Build Tools, the "Desktop development with C++" workload and the Windows SDK
     (`rc.exe` embeds the icon and version resource through `winresource`).
   - **GNU:** `x86_64-pc-windows-gnu` with MinGW-w64, including `windres` (used by
-    `crates/kormi-store/build.rs` to embed the icon and version resource). The current 0.1.1
+    `crates/kormi-store/build.rs` to embed the icon and version resource). The current 0.1.2
     release exe and both installers were built with this toolchain (rustc 1.98.1).
 - **cargo-packager 0.11.8** (only needed for installers; the config targets the 0.11.x schema),
   installed with:
@@ -63,8 +63,8 @@ panic = "abort"
 ```
 
 `cpui-render` overrides `opt-level = 2` for acceptable rendering speed. The result is roughly
-**13 MB**: the current 0.1.1 `target\release\kormi-store.exe` is 13,299,712 bytes (12.68 MiB),
-SHA-256 `0fc029b1d44b3653cb87d39c60bfadc0c39221bb2ddb6323ebd2cdbc8a6a7ec8`. Because
+**13 MB**: the current 0.1.2 `target\release\kormi-store.exe` is 13,302,272 bytes (12.69 MiB),
+SHA-256 `f5436da4b74d3cffa391da6e48b5c9a4f46bb85f97b33f44753f3d714da1cbc2`. Because
 `lto = "fat"` and `panic = "abort"` are enabled, the release build is slow and the process
 aborts instead of unwinding on a panic; debug builds keep line tables and the console
 subsystem.
@@ -73,7 +73,7 @@ Release-only Windows presentation is wired in `crates/kormi-store`: `main.rs` st
 `#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]` (PE subsystem Windows GUI,
 no console window), sets the AppUserModelID and CPUI window icon from `packaging/icons/icon.png`,
 and `build.rs` embeds `packaging/icons/icon.ico` plus the `VERSIONINFO` resource (ProductName
-`Kormi Store`, FileVersion/ProductVersion `0.1.1`) into `kormi-store.exe` via `windres` (GNU) or
+`Kormi Store`, FileVersion/ProductVersion `0.1.2`) into `kormi-store.exe` via `windres` (GNU) or
 `winresource`/`rc.exe` (MSVC). `packaging\verify.ps1` confirms the subsystem, version resource
 and icons. The packager only wraps the executable it finds in `target\release`; it does not
 modify it.
@@ -95,30 +95,30 @@ Outputs are written to `target\release\`:
 
 | Format | File | Behaviour |
 |---|---|---|
-| `nsis` | `kormi-store_0.1.1_x64-setup.exe` | Per-user install into `%LOCALAPPDATA%\Kormi Store`, no administrator prompt. Start Menu shortcut, optional desktop shortcut on the finish page. Uninstaller offers to delete `%LOCALAPPDATA%\Kormi-Store-Rust` (via `appdata-paths`). Installs the `githubstore://` handler under `HKCU`. |
-| `wix` | `kormi-store_0.1.1_x64_en-US.msi` | Per-machine MSI into `Program Files\Kormi Store`, requires elevation. Start Menu + desktop shortcuts. Installs the `githubstore://` handler under `HKLM`. One MSI per language in `[wix] languages`. |
+| `nsis` | `kormi-store_0.1.2_x64-setup.exe` | Per-user install into `%LOCALAPPDATA%\Kormi Store`, no administrator prompt. Start Menu shortcut, optional desktop shortcut on the finish page. Uninstaller offers to delete `%LOCALAPPDATA%\Kormi-Store-Rust` (via `appdata-paths`). Installs the `githubstore://` handler under `HKCU`. |
+| `wix` | `kormi-store_0.1.2_x64_en-US.msi` | Per-machine MSI into `Program Files\Kormi Store`, requires elevation. Start Menu + desktop shortcuts. Installs the `githubstore://` handler under `HKLM`. One MSI per language in `[wix] languages`. |
 
 The file names are fixed by cargo-packager from the **binary name** (`kormi-store`), the version,
 the architecture (`x64`) and, for MSI, the language. `ProductName` in Add/Remove Programs is
 `Kormi Store` (`product-name`).
 
-### Current 0.1.1 artifacts (built 2026-12-20, unsigned)
+### Current 0.1.2 artifacts (built 2026-12-20, unsigned)
 
 | Artifact | Size | SHA-256 |
 |---|---|---|
-| `target\release\kormi-store_0.1.1_x64-setup.exe` | 6,093,521 bytes (5.81 MiB) | `793299e7987b748861fcc943ef4b93489e869af3b2c70a8c22f99f0c6afa11f5` |
-| `target\release\kormi-store_0.1.1_x64_en-US.msi` | 6,701,056 bytes (6.39 MiB) | `d9057d0dd1a74e914241f7ebe5cc8b6ca8bf8d5754800066c27c24d7efc6d777` |
+| `target\release\kormi-store_0.1.2_x64-setup.exe` | 6,093,485 bytes (5.81 MiB) | `d0679fea9f299b1c3174ac5db6fb4495da31426cfe43b746c3921fbff2208a8d` |
+| `target\release\kormi-store_0.1.2_x64_en-US.msi` | 6,701,056 bytes (6.39 MiB) | `304d96615bd744fe0526b85365202a5f4170859a323ce8767813fc5990390e48` |
 
 Both were checked statically (not installed): `Get-AuthenticodeSignature` reports `NotSigned`.
 The NSIS setup is an NSIS-3 Unicode (LZMA solid) GUI executable containing `kormi-store.exe`
-(13,299,712 bytes), `[LICENSE].txt` and the uninstaller. The MSI is a compound file whose
+(13,302,272 bytes), `[LICENSE].txt` and the uninstaller. The MSI is a compound file whose
 `app.cab` contains `kormi-store.exe`; its Property table has ProductName `Kormi Store`, version
-`0.1.1`, Manufacturer `kormi-store contributors`, language 1033 (`en-US`), `ALLUSERS = 1`
+`0.1.2`, Manufacturer `kormi-store contributors`, language 1033 (`en-US`), `ALLUSERS = 1`
 (per-machine) and the Start Menu / desktop / uninstall shortcuts.
 
 ### What `Packager.toml` sets
 
-- `name = "kormi-store"`, `product-name = "Kormi Store"`, `version = "0.1.1"`,
+- `name = "kormi-store"`, `product-name = "Kormi Store"`, `version = "0.1.2"`,
   `identifier = "app.kormistore.desktop"`, `publisher = "kormi-store contributors"`,
   `authors = ["kormi-store contributors"]`,
   `copyright = "Copyright 2026 kormi-store contributors"`,
@@ -345,15 +345,15 @@ foreach ($s in 16, 32, 48, 128, 256) {
 
 ## 9. Remaining gaps and limitations
 
-The earlier console-subsystem and exe-icon gaps are resolved in the current 0.1.1 binary
+The earlier console-subsystem and exe-icon gaps are resolved in the current 0.1.2 binary
 (`windows_subsystem = "windows"`, `build.rs` embeds `icon.ico` + version resource, `main.rs`
-sets `Options::icon`; `verify.ps1` reports PE subsystem Windows GUI, FileVersion 0.1.1,
+sets `Options::icon`; `verify.ps1` reports PE subsystem Windows GUI, FileVersion 0.1.2,
 ProductName `Kormi Store`). What remains:
 
-1. **Unsigned installers.** The 0.1.1 `.exe` and `.msi` are unsigned (`NotSigned`), so
+1. **Unsigned installers.** The 0.1.2 `.exe` and `.msi` are unsigned (`NotSigned`), so
    SmartScreen warns until the artifacts are signed (§5). The inner `kormi-store.exe` is unsigned
    too.
-2. **Static verification only.** The 0.1.1 installers were inspected without running them
+2. **Static verification only.** The 0.1.2 installers were inspected without running them
    (7-Zip/NanaZip listing, MSI database queries, PE headers, signatures); install, uninstall,
    upgrade and the NSIS uninstaller's optional app-data deletion (`appdata-paths`) have not
    been exercised on a clean machine/VM yet (§11).
@@ -362,7 +362,7 @@ ProductName `Kormi Store`). What remains:
 4. **Third-party notice bundle** is not yet generated automatically with `cargo-about` (see §8);
    attach `LICENSE` and `NOTICE` to releases in the meantime.
 5. **Version constants outside `Cargo.toml`.** Besides `Packager.toml`, `crates/kormi-store/build.rs`
-   hard-codes the `0.1.1` version resource; bump it alongside `Packager.toml`.
+   hard-codes the `0.1.2` version resource; bump it alongside `Packager.toml`.
 
 ## 10. Verify the output
 
@@ -373,11 +373,11 @@ powershell -ExecutionPolicy Bypass -File packaging\verify.ps1
 The script is read-only. It checks that `target\release\kormi-store.exe` exists, prints its size,
 SHA-256, version resource and PE subsystem, validates every icon (PNG dimensions and ICO
 entries), checks the paths referenced from `Packager.toml`, verifies ProductName/FileDescription
-`Kormi Store` and FileVersion `0.1.1`, and checks the two expected installers
-(`kormi-store_0.1.1_x64-setup.exe`, `kormi-store_0.1.1_x64_en-US.msi`) with their sizes and
+`Kormi Store` and FileVersion `0.1.2`, and checks the two expected installers
+(`kormi-store_0.1.2_x64-setup.exe`, `kormi-store_0.1.2_x64_en-US.msi`) with their sizes and
 SHA-256 hashes; installers from other versions in `target\release` are reported as stale warnings.
-It exits non-zero when a required file is missing or invalid. On the current 0.1.1 build it reports
-the GUI subsystem, version resource `0.1.1` / `Kormi Store`, and both installers listed above.
+It exits non-zero when a required file is missing or invalid. On the current 0.1.2 build it reports
+the GUI subsystem, version resource `0.1.2` / `Kormi Store`, and both installers listed above.
 
 ## 11. Release checklist
 

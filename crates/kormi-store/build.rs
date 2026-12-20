@@ -15,8 +15,8 @@ use std::process::{Command, Stdio};
 const ICON_REL: &str = "../../packaging/icons/icon.ico";
 const VERSION_RC: &str = r#"#pragma code_page(65001)
 1 VERSIONINFO
-FILEVERSION 0, 1, 1, 0
-PRODUCTVERSION 0, 1, 1, 0
+FILEVERSION 0, 1, 2, 0
+PRODUCTVERSION 0, 1, 2, 0
 FILEOS 0x40004
 FILETYPE 0x1
 FILESUBTYPE 0x0
@@ -29,12 +29,12 @@ BLOCK "000004b0"
 {
 VALUE "CompanyName", "Kormi Store contributors"
 VALUE "FileDescription", "Kormi Store"
-VALUE "FileVersion", "0.1.1"
+VALUE "FileVersion", "0.1.2"
 VALUE "InternalName", "kormi-store"
 VALUE "LegalCopyright", "GPL-3.0-or-later"
 VALUE "OriginalFilename", "kormi-store.exe"
 VALUE "ProductName", "Kormi Store"
-VALUE "ProductVersion", "0.1.1"
+VALUE "ProductVersion", "0.1.2"
 }
 }
 BLOCK "VarFileInfo" {
@@ -120,9 +120,9 @@ fn compile_msvc() -> Result<(), String> {
     res.set("InternalName", "kormi-store");
     res.set("CompanyName", "Kormi Store contributors");
     res.set("LegalCopyright", "GPL-3.0-or-later");
-    res.set("FileVersion", "0.1.1");
-    res.set("ProductVersion", "0.1.1");
-    const VERSION: u64 = (0u64 << 48) | (1u64 << 32) | (1u64 << 16);
+    res.set("FileVersion", "0.1.2");
+    res.set("ProductVersion", "0.1.2");
+    const VERSION: u64 = (0u64 << 48) | (1u64 << 32) | (2u64 << 16);
     res.set_version_info(winresource::VersionInfo::FILEVERSION, VERSION);
     res.set_version_info(winresource::VersionInfo::PRODUCTVERSION, VERSION);
     res.compile().map_err(|e| e.to_string())

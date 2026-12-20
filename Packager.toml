@@ -23,7 +23,7 @@
 
 name = "kormi-store"
 product-name = "Kormi Store"
-version = "0.1.1"
+version = "0.1.2"
 identifier = "app.kormistore.desktop"
 publisher = "kormi-store contributors"
 description = "Kormi Store: open-source app store for apps released on GitHub, Codeberg and other Forgejo forges."

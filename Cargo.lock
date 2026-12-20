@@ -1406,7 +1406,7 @@ dependencies = [
 
 [[package]]
 name = "kormi-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "base64",
  "getrandom 0.2.17",
@@ -1421,7 +1421,7 @@ dependencies = [
 
 [[package]]
 name = "kormi-store"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cpui",
  "cpui-desktop",

@@ -107,3 +107,33 @@ fn live_download_smoke() {
     );
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+#[ignore = "hits the live GitHub API (stablyai/orca v1.4.315 asset selection)"]
+fn live_orca_release_chooses_setup_installer() {
+    let client = KormiClient::new();
+    let releases = client
+        .github_releases("stablyai", "orca", 100)
+        .expect("fetch stablyai/orca releases");
+    let release = releases
+        .iter()
+        .find(|r| r.tag_name == "v1.4.315")
+        .expect("stablyai/orca v1.4.315 release present");
+    let x64 = choose_windows_asset_with_priority(&release.assets, WindowsArch::X64, false)
+        .expect("x64 installer asset");
+    assert_eq!(x64.name, "orca-windows-setup.exe", "x64 must pick the real installer, not orca-runtime-win32-x64.exe");
+    let arm64 = choose_windows_asset_with_priority(&release.assets, WindowsArch::Arm64, false)
+        .expect("arm64 installer asset");
+    assert_eq!(arm64.name, "orca-windows-setup-arm64.exe");
+    let runtime_x64 = release
+        .assets
+        .iter()
+        .find(|a| a.name == "orca-runtime-win32-x64.exe")
+        .expect("orca-runtime-win32-x64.exe present");
+    assert_eq!(classify_windows_asset(&runtime_x64.name), WindowsAssetKind::Other, "runtime payload is not installable");
+    assert_eq!(classify_windows_asset("orca-windows-setup.exe"), WindowsAssetKind::Exe);
+    println!(
+        "live Orca v1.4.315 OK: x64={} ({} bytes), arm64={} ({} bytes); runtime payload classified Other",
+        x64.name, x64.size, arm64.name, arm64.size
+    );
+}

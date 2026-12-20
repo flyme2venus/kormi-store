@@ -23,7 +23,7 @@ if (-not $Root) {
 
 $ErrorActionPreference = 'Stop'
 $script:Failures = 0
-$ExpectedVersion = '0.1.1'
+$ExpectedVersion = '0.1.2'
 $ExpectedInstallers = @(
     "kormi-store_${ExpectedVersion}_x64-setup.exe",
     "kormi-store_${ExpectedVersion}_x64_en-US.msi"

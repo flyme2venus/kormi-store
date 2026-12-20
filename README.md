@@ -14,7 +14,7 @@ Komi Store attribution and API contracts remain intact (see [License](#license))
 
 ## Features
 
-The current app (`v0.1.1`) includes:
+The current app (`v0.1.2`) includes:
 
 - **Shell** — Manga-styled sidebar (expanded, or an icon rail on narrow windows) with Explore,
   Top Charts, Search, Library, Favourites, Starred, Recently viewed and Tweaks, plus an Account
@@ -157,8 +157,8 @@ with [cargo-packager](https://github.com/crabnebula-dev/cargo-packager) 0.11.x:
 
 ```powershell
 cargo install cargo-packager --locked
-cargo packager --release -p kormi-store --formats nsis   # target\release\kormi-store_0.1.1_x64-setup.exe
-cargo packager --release -p kormi-store --formats wix    # target\release\kormi-store_0.1.1_x64_en-US.msi
+cargo packager --release -p kormi-store --formats nsis   # target\release\kormi-store_0.1.2_x64-setup.exe
+cargo packager --release -p kormi-store --formats wix    # target\release\kormi-store_0.1.2_x64_en-US.msi
 ```
 
 See [`packaging/README.md`](packaging/README.md) for prerequisites, the installer behaviour,

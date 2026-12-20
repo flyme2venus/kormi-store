@@ -86,16 +86,70 @@ pub struct UninstallCommand {
 // pure helpers: asset classification, architecture, selection
 // ---------------------------------------------------------------------------
 
-/// `.msi` -> Msi, `.exe` -> Exe, anything else -> Other (case-insensitive).
+/// Bounded filename tokens that mark `.exe` payloads/dependencies rather than application
+/// installers. Matched case-insensitively with non-alphanumeric boundaries and checked before
+/// installer tokens, so `runtime-setup.exe` / `windowsdesktop-runtime-setup.exe` are treated as
+/// runtime installers (dependencies), never as the application's own installer.
+const PAYLOAD_EXE_TOKENS: &[&str] = &[
+    "runtime",
+    "runtimes",
+    "portable",
+    "unpacked",
+    "helper",
+    "sidecar",
+    "daemon",
+    "updater",
+    "elevate",
+    "crashpad",
+    "crashreporter",
+    "crash-handler",
+    "symbols",
+    "resources",
+    "locales",
+    "blockmap",
+    "payload",
+    "redist",
+    "redistributable",
+];
+
+/// Bounded filename tokens that mark an installable asset as an explicit installer
+/// (`Foo-setup.exe`, `Foo-installer.exe`, `foo_install_x64.exe`).
+const INSTALLER_NAME_TOKENS: &[&str] = &["setup", "installer", "install"];
+
+/// True when `name` is a `.exe` whose bounded filename tokens identify a payload/dependency
+/// (runtime, portable bundle, helper, updater, symbols, ...) instead of an app installer.
+pub fn is_payload_windows_exe(name: &str) -> bool {
+    let lower = name.trim().to_ascii_lowercase();
+    lower.ends_with(".exe") && has_any_bounded(&lower, PAYLOAD_EXE_TOKENS)
+}
+
+/// True when `name` carries an explicit installer token (`setup` / `installer` / `install`),
+/// matched as a bounded, case-insensitive token.
+pub fn has_installer_name_token(name: &str) -> bool {
+    let lower = name.trim().to_ascii_lowercase();
+    has_any_bounded(&lower, INSTALLER_NAME_TOKENS)
+}
+
+/// `.msi` -> Msi; `.exe` without payload tokens -> Exe; `.exe` payload/dependency names (see
+/// [`is_payload_windows_exe`]) and anything else -> Other (case-insensitive).
 pub fn classify_windows_asset(name: &str) -> WindowsAssetKind {
     let lower = name.trim().to_ascii_lowercase();
     if lower.ends_with(".msi") {
         WindowsAssetKind::Msi
     } else if lower.ends_with(".exe") {
-        WindowsAssetKind::Exe
+        if is_payload_windows_exe(&lower) {
+            WindowsAssetKind::Other
+        } else {
+            WindowsAssetKind::Exe
+        }
     } else {
         WindowsAssetKind::Other
     }
+}
+
+/// True when `name` is an installable Windows installer (`.msi`, or a non-payload `.exe`).
+pub fn is_installable_windows_asset(name: &str) -> bool {
+    classify_windows_asset(name) != WindowsAssetKind::Other
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -255,9 +309,21 @@ fn extension_rank(asset_name: &str, prefer_exe: bool) -> i32 {
     }
 }
 
-/// Picks the best Windows installer asset: only `.msi`/`.exe`; stable builds over pre-release,
-/// unstable and debug names; exact architecture, then universal, then 32-bit fallback; ties go
-/// to the larger file, then the lexicographically smaller name. MSI is preferred over EXE.
+/// Installer-name rank: 3 for explicit installer names (`setup` / `installer` / `install`),
+/// 2 for generic/unknown installable names.
+fn installer_name_rank(asset_name: &str) -> i32 {
+    if has_installer_name_token(asset_name) {
+        3
+    } else {
+        2
+    }
+}
+
+/// Picks the best Windows installer asset: only installable `.msi`/`.exe` (payload `.exe` names
+/// are excluded); MSI over EXE unless `prefer_exe` is set; stable builds over pre-release,
+/// unstable and debug names; explicit installer names (`setup`/`installer`/`install`) over generic
+/// names; exact architecture, then universal, then 32-bit fallback; ties go to the larger file,
+/// then the lexicographically smaller name.
 pub fn choose_windows_asset<'a>(assets: &'a [ReleaseAsset], arch: WindowsArch) -> Option<&'a ReleaseAsset> {
     choose_windows_asset_with_priority(assets, arch, false)
 }
@@ -275,12 +341,14 @@ pub fn choose_windows_asset_with_priority<'a>(
             let ka = (
                 extension_rank(&a.name, prefer_exe),
                 asset_flavor_rank(&a.name),
+                installer_name_rank(&a.name),
                 arch_rank(&a.name, arch),
                 a.size,
             );
             let kb = (
                 extension_rank(&b.name, prefer_exe),
                 asset_flavor_rank(&b.name),
+                installer_name_rank(&b.name),
                 arch_rank(&b.name, arch),
                 b.size,
             );
@@ -1166,9 +1234,12 @@ mod platform {
             .ok_or_else(|| KormiError::InvalidInput(format!("invalid installer path: {}", path.display())))?;
         let kind = classify_windows_asset(name);
         if kind == WindowsAssetKind::Other {
-            return Err(KormiError::Unsupported(format!(
-                "not a Windows installer (.msi/.exe): {name}"
-            )));
+            let reason = if is_payload_windows_exe(name) {
+                "not an app installer (payload executable)"
+            } else {
+                "not an installable Windows installer (.msi or .exe)"
+            };
+            return Err(KormiError::Unsupported(format!("{reason}: {name}")));
         }
         if !path.is_file() {
             return Err(KormiError::NotFound(format!("installer not found: {}", path.display())));
@@ -1188,7 +1259,7 @@ mod platform {
                 shell_execute_wide("runas", &path_str, None, dir.as_deref(), SW_SHOWNORMAL)
             }
             WindowsAssetKind::Other => Err(KormiError::Unsupported(format!(
-                "not a Windows installer (.msi/.exe): {name}"
+                "not an installable Windows installer (.msi or .exe): {name}"
             ))),
         }
     }
@@ -1500,6 +1571,137 @@ mod tests {
     }
 
     #[test]
+    fn payload_exe_tokens_are_bounded_and_override_installer_tokens() {
+        for name in [
+            "orca-runtime-win32-x64.exe",
+            "orca-runtime-win32-arm64.exe",
+            "Foo-portable.exe",
+            "foo_unpacked.exe",
+            "Foo-helper.exe",
+            "Foo-Sidecar.exe",
+            "App-daemon.exe",
+            "App-Updater.exe",
+            "App-elevate.exe",
+            "crashpad.exe",
+            "crashreporter.exe",
+            "crash-handler.exe",
+            "symbols.exe",
+            "resources.exe",
+            "locales.exe",
+            "payload.exe",
+            "redist.exe",
+            "redistributable.exe",
+            "app-Runtime-Setup.exe",
+            "runtime-setup.exe",
+            "windowsdesktop-runtime-setup.exe",
+        ] {
+            assert!(is_payload_windows_exe(name), "{name} should be a payload");
+            assert_eq!(classify_windows_asset(name), WindowsAssetKind::Other, "{name}");
+            assert!(!is_installable_windows_asset(name), "{name}");
+        }
+        // Tokens are bounded: they must not fire inside ordinary words.
+        for name in [
+            "Foo.exe",
+            "Foo-setup.exe",
+            "Foo-installer.exe",
+            "foo_install_x64.exe",
+            "orca-windows-setup.exe",
+            "orca-windows-setup-arm64.exe",
+            "helperless.exe",
+            "runtimeapp.exe",
+            "portableapp.exe",
+            "Komi.msi",
+        ] {
+            assert!(!is_payload_windows_exe(name), "{name} should not be a payload");
+            assert!(is_installable_windows_asset(name), "{name}");
+        }
+        assert_eq!(classify_windows_asset("Foo-setup.exe"), WindowsAssetKind::Exe);
+        assert_eq!(classify_windows_asset("Foo-installer.exe"), WindowsAssetKind::Exe);
+        assert_eq!(classify_windows_asset("Komi.msi"), WindowsAssetKind::Msi);
+        assert!(has_installer_name_token("orca-windows-setup.exe"));
+        assert!(has_installer_name_token("Foo-INSTALLER.exe"));
+        assert!(has_installer_name_token("foo_install_x64.exe"));
+        assert!(!has_installer_name_token("Foo.exe"));
+        assert!(!has_installer_name_token("kormi-store.exe"));
+    }
+
+    fn orca_assets() -> Vec<ReleaseAsset> {
+        let mut id = 0;
+        let mut mk = |name: &str, size: u64| {
+            id += 1;
+            ReleaseAsset { id, ..asset(name, size) }
+        };
+        vec![
+            mk("orca-runtime-win32-x64.exe", 128_050_688),
+            mk("orca-runtime-win32-arm64.exe", 128_050_688),
+            mk("orca-runtime-win32-x64.exe.sha256", 65),
+            mk("orca-windows-setup.exe", 223_363_328),
+            mk("orca-windows-setup-arm64.exe", 223_363_328),
+            mk("orca-windows-setup.exe.blockmap", 12_345),
+            mk("latest.yml", 512),
+            mk("latest-mac.yml", 512),
+            mk("orca-1.4.315-mac-arm64.dmg", 300_000_000),
+            mk("orca-1.4.315-linux-x86_64.AppImage", 300_000_000),
+        ]
+    }
+
+    #[test]
+    fn choose_picks_orca_setup_not_runtime_payloads() {
+        let assets = orca_assets();
+        for prefer_exe in [false, true] {
+            assert_eq!(
+                choose_windows_asset_with_priority(&assets, WindowsArch::X64, prefer_exe).unwrap().name,
+                "orca-windows-setup.exe",
+                "x64 must pick the real installer over orca-runtime-win32-x64.exe"
+            );
+            assert_eq!(
+                choose_windows_asset_with_priority(&assets, WindowsArch::Arm64, prefer_exe).unwrap().name,
+                "orca-windows-setup-arm64.exe",
+                "arm64 must pick the ARM64 setup over the universal setup and runtime payloads"
+            );
+        }
+        assert_eq!(choose_windows_asset(&assets, WindowsArch::X64).unwrap().name, "orca-windows-setup.exe");
+        assert_eq!(choose_windows_asset(&assets, WindowsArch::Arm64).unwrap().name, "orca-windows-setup-arm64.exe");
+        // Runtime payloads, checksums and blockmaps alone offer no installable asset.
+        let payloads_only = vec![
+            asset("orca-runtime-win32-x64.exe", 128_050_688),
+            asset("orca-runtime-win32-arm64.exe", 128_050_688),
+            asset("orca-runtime-win32-x64.exe.sha256", 65),
+            asset("orca-windows-setup.exe.blockmap", 12_345),
+            asset("latest.yml", 512),
+        ];
+        assert!(choose_windows_asset(&payloads_only, WindowsArch::X64).is_none());
+    }
+
+    #[test]
+    fn choose_prefers_setup_names_over_generic_exes_but_keeps_unknown_exes() {
+        // A plain unknown Foo.exe is still installable/selectable when it is the only candidate.
+        let only_generic = vec![asset("Foo.exe", 500)];
+        assert_eq!(choose_windows_asset(&only_generic, WindowsArch::X64).unwrap().name, "Foo.exe");
+        assert_eq!(choose_windows_asset(&only_generic, WindowsArch::Arm64).unwrap().name, "Foo.exe");
+
+        // Foo.exe + Foo-setup.exe picks the setup even if the generic exe is larger and arch-tagged.
+        let mixed = vec![
+            asset("Foo-x64.exe", 900),
+            asset("Foo-setup.exe", 100),
+            asset("Foo-runtime-x64.exe", 2_000),
+        ];
+        for arch in [WindowsArch::X64, WindowsArch::Arm64] {
+            assert_eq!(choose_windows_asset(&mixed, arch).unwrap().name, "Foo-setup.exe");
+            assert_eq!(choose_windows_asset_with_priority(&mixed, arch, true).unwrap().name, "Foo-setup.exe");
+        }
+
+        // Among explicit installer names, matching architecture still beats universal and size.
+        let setups = vec![
+            asset("Foo-setup.exe", 900),
+            asset("Foo-setup-x64.exe", 100),
+            asset("Foo-setup-arm64.exe", 100),
+        ];
+        assert_eq!(choose_windows_asset(&setups, WindowsArch::X64).unwrap().name, "Foo-setup-x64.exe");
+        assert_eq!(choose_windows_asset(&setups, WindowsArch::Arm64).unwrap().name, "Foo-setup-arm64.exe");
+    }
+
+    #[test]
     fn arch_markers_follow_upstream_matcher() {
         assert_eq!(match_windows_arch("app-1.2.3-amd64.msi"), WindowsArchMatch::Known(WindowsArch::X64));
         assert_eq!(match_windows_arch("app_x86_64-setup.exe"), WindowsArchMatch::Known(WindowsArch::X64));
@@ -1790,6 +1992,15 @@ mod tests {
         std::fs::write(&zip, b"x").unwrap();
         #[cfg(windows)]
         assert!(matches!(install_asset(&zip), Err(KormiError::Unsupported(_))));
+        // Payload EXEs (including runtime installers) are rejected as Unsupported before launch/UAC.
+        let payload = root.join("orca-runtime-win32-x64.exe");
+        std::fs::write(&payload, b"x").unwrap();
+        assert!(matches!(install_asset(&payload), Err(KormiError::Unsupported(_))));
+        assert!(matches!(install_asset_with(&payload, false), Err(KormiError::Unsupported(_))));
+        assert!(matches!(
+            install_asset(Path::new("missing/windowsdesktop-runtime-setup.exe")),
+            Err(KormiError::Unsupported(_))
+        ));
         let missing_msi = root.join("missing.msi");
         #[cfg(windows)]
         assert!(matches!(install_asset(&missing_msi), Err(KormiError::NotFound(_))));

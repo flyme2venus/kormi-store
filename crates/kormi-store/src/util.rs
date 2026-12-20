@@ -562,6 +562,9 @@ mod tests {
         assert_eq!(asset_kind_label("App_1.0_x64-setup.exe"), "EXE");
         assert_eq!(asset_kind_label("App_1.0_arm64.msi"), "MSI");
         assert_eq!(asset_kind_label("App-1.0.AppImage"), "FILE");
+        assert_eq!(asset_kind_label("orca-windows-setup.exe"), "EXE");
+        assert_eq!(asset_kind_label("orca-runtime-win32-x64.exe"), "FILE", "payload EXEs are not installers");
+        assert_eq!(asset_kind_label("windowsdesktop-runtime-setup.exe"), "FILE", "runtime setup stays a payload");
         assert_eq!(asset_arch_label("App_1.0_x64-setup.exe"), "x64");
         assert_eq!(asset_arch_label("App_1.0_arm64.dmg"), "ARM64");
         assert_eq!(asset_arch_label("App_x64_arm64.exe"), "x64 · ARM64");

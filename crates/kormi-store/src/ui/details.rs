@@ -614,10 +614,16 @@ fn compute_cta(
     match env.installed_version {
         Some(installed) => {
             let tag = rel.tag_name.as_str();
-            if version_is_newer(tag, installed) && installer.is_some() {
-                CtaState::Install { update: true }
-            } else if strip_tag(tag).eq_ignore_ascii_case(&strip_tag(installed)) {
+            if strip_tag(tag).eq_ignore_ascii_case(&strip_tag(installed)) {
                 CtaState::Installed
+            } else if version_is_newer(tag, installed) {
+                // A newer release whose selected asset is a payload/archive (not an installer)
+                // must not pretend the update is installed or offer to launch it.
+                if installer.is_some() {
+                    CtaState::Install { update: true }
+                } else {
+                    CtaState::Unavailable
+                }
             } else if installer.is_some() {
                 CtaState::Install { update: false }
             } else {

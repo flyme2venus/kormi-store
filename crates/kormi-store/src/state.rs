@@ -1031,6 +1031,57 @@ mod tests {
     }
 
     #[test]
+    fn orca_like_release_selects_setup_and_marks_runtime_payloads_non_installers() {
+        let rel = release(
+            315,
+            "v1.4.315",
+            false,
+            vec![
+                asset(1, "orca-runtime-win32-x64.exe", 128_050_688),
+                asset(2, "orca-runtime-win32-arm64.exe", 128_050_688),
+                asset(3, "orca-runtime-win32-x64.exe.sha256", 65),
+                asset(4, "orca-windows-setup.exe", 223_363_328),
+                asset(5, "orca-windows-setup-arm64.exe", 223_363_328),
+                asset(6, "orca-windows-setup.exe.blockmap", 12_345),
+                asset(7, "latest.yml", 512),
+                asset(8, "orca-1.4.315-mac-arm64.dmg", 300_000_000),
+            ],
+        );
+        let by_name = |name: &str| rel.assets.iter().find(|a| a.name == name).unwrap();
+        assert!(!is_installer_asset(by_name("orca-runtime-win32-x64.exe")));
+        assert!(!is_installer_asset(by_name("orca-runtime-win32-arm64.exe")));
+        assert!(!is_installer_asset(by_name("orca-windows-setup.exe.blockmap")));
+        assert!(is_installer_asset(by_name("orca-windows-setup.exe")));
+        assert!(is_installer_asset(by_name("orca-windows-setup-arm64.exe")));
+
+        for prefer_exe in [false, true] {
+            let i = resolve_asset_index(&rel, None, WindowsArch::X64, prefer_exe).unwrap();
+            assert_eq!(rel.assets[i].name, "orca-windows-setup.exe");
+            let i = resolve_asset_index(&rel, None, WindowsArch::Arm64, prefer_exe).unwrap();
+            assert_eq!(rel.assets[i].name, "orca-windows-setup-arm64.exe");
+        }
+        let pick = best_update_from_releases(&[rel.clone()], WindowsArch::X64, false).unwrap();
+        assert_eq!(pick.asset_name, "orca-windows-setup.exe");
+        assert_eq!(pick.asset_size, 223_363_328);
+        // A release with only runtime payloads has no installable asset (no false update offer).
+        let payload_only = release(
+            316,
+            "v1.4.316",
+            false,
+            vec![
+                asset(11, "orca-runtime-win32-x64.exe", 128_000_001),
+                asset(12, "orca-runtime-win32-x64.exe.sha256", 65),
+            ],
+        );
+        assert!(resolve_asset_index(&payload_only, None, WindowsArch::X64, false).is_none());
+        assert!(best_update_from_releases(&[payload_only], WindowsArch::X64, false).is_none());
+        // An explicit pick of a payload still resolves for inspection, but is never installable.
+        let i = resolve_asset_index(&rel, Some(1), WindowsArch::X64, false).unwrap();
+        assert_eq!(rel.assets[i].name, "orca-runtime-win32-x64.exe");
+        assert!(!is_installer_asset(&rel.assets[i]));
+    }
+
+    #[test]
     fn explicit_release_pick_wins_when_visible() {
         let releases = sample_releases();
         let i = resolve_release_index(&releases, Channel::Stable, Some(2), WindowsArch::X64, false).unwrap();
